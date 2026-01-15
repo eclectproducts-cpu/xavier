@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  name       String?
+  createdAt  DateTime  @default(now())
+  accounts   Account[]
+  kycRecords KycRecord[]
+}
+
+model Account {
+  id            String        @id @default(cuid())
+  user          User          @relation(fields: [userId], references: [id])
+  userId        String
+  currency      String        @default("USD")
+  createdAt     DateTime      @default(now())
+  transactions  Transaction[]
+  cards         Card[]
+  cachedBalance Int           @default(0)
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  account     Account  @relation(fields: [accountId], references: [id])
+  accountId   String
+  type        String
+  amount      Int
+  status      String   @default("pending")
+  reference   String?
+  createdAt   DateTime @default(now())
+  meta        Json?
+}
+
+model Card {
+  id                String   @id @default(cuid())
+  account           Account  @relation(fields: [accountId], references: [id])
+  accountId         String
+  providerCardId    String?
+  last4             String?
+  brand             String?
+  walletProvisioned Boolean  @default(false)
+  createdAt         DateTime @default(now())
+}
+
+model Withdrawal {
+  id            String      @id @default(cuid())
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  transactionId String
+  requestedAt   DateTime    @default(now())
+  completedAt   DateTime?
+  status        String      @default("requested")
+  providerRef   String?
+}
+
+model KycRecord {
+  id         String   @id @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  userId     String
+  provider   String
+  providerId String?
+  status     String
+  details    Json?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
